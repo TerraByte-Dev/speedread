@@ -39,6 +39,16 @@
     return node;
   }
 
+  const WPM_STEP = 25; // ↑/↓ and +/- increment
+
+  function debounce(fn, ms) {
+    let t = null;
+    return function (...args) {
+      if (t) clearTimeout(t);
+      t = setTimeout(() => fn.apply(null, args), ms);
+    };
+  }
+
   function isEditable(target) {
     if (!target) return false;
     const tag = target.tagName;
@@ -77,6 +87,9 @@
       this.surface = 'fullscreen';
       this._toastTimer = null;
       this._onKey = this._onKey.bind(this);
+      this._persistWpm = debounce((wpm) => {
+        if (storage && storage.store) storage.store.set({ targetWPM: wpm }).catch(() => {});
+      }, 400);
     }
 
     async ensureMounted() {
@@ -129,7 +142,19 @@
         text: '▶',
         on: { click: () => this.player.toggle() },
       });
+      const wpmSlider = h('input', {
+        class: 'vr-wpm-slider',
+        type: 'range',
+        attrs: {
+          min: String(Player.MIN_WPM),
+          max: String(Player.MAX_WPM),
+          step: '10',
+          'aria-label': 'Words per minute',
+        },
+        on: { input: (e) => this.player.setWPM(Number(e.target.value)) },
+      });
       const wpmReadout = h('div', { class: 'vr-wpm-readout' });
+      const wpm = h('div', { class: 'vr-wpm' }, [wpmSlider, wpmReadout]);
       const closeBtn = h('button', {
         class: 'vr-btn vr-btn-close',
         type: 'button',
@@ -139,14 +164,14 @@
       });
       const controls = h('div', { class: 'vr-controls' }, [
         playBtn,
-        wpmReadout,
+        wpm,
         h('div', { class: 'vr-spacer' }),
         closeBtn,
       ]);
 
       const meta = h('div', { class: 'vr-meta' });
       const hint = h('div', { class: 'vr-hintbar' });
-      hint.appendChild(document.createTextNode('Space play/pause · Esc close'));
+      hint.appendChild(document.createTextNode('Space play/pause · ↑/↓ speed · Esc close'));
 
       const titlebar = h('div', { class: 'vr-titlebar' }, [
         h('span', { class: 'vr-brand' }),
@@ -162,7 +187,7 @@
 
       this.refs = {
         surface, panel, stage, word, left, pivot, right,
-        ctxPrev, ctxNext, progress, progressFill, playBtn, wpmReadout, meta, titlebar,
+        ctxPrev, ctxNext, progress, progressFill, playBtn, wpmSlider, wpmReadout, meta, titlebar,
       };
     }
 
@@ -172,7 +197,10 @@
         timing,
         onFrame: (f) => this._renderFrame(f),
         onStateChange: (s) => this._onState(s),
-        onWpmChange: () => this._updateWpm(),
+        onWpmChange: (wpm) => {
+          this._updateWpm();
+          this._persistWpm(wpm);
+        },
       });
     }
 
@@ -219,7 +247,9 @@
 
     _updateWpm() {
       if (!this.player) return;
-      this.refs.wpmReadout.textContent = this.player.getWPM() + ' WPM';
+      const w = this.player.getWPM();
+      this.refs.wpmReadout.textContent = w + ' WPM';
+      if (this.refs.wpmSlider) this.refs.wpmSlider.value = String(w);
     }
 
     toast(msg) {
@@ -297,6 +327,20 @@
           e.preventDefault();
           e.stopPropagation();
           this.close();
+          break;
+        case 'ArrowUp':
+        case '+':
+        case '=':
+          e.preventDefault();
+          e.stopPropagation();
+          this.player.nudgeWPM(WPM_STEP);
+          break;
+        case 'ArrowDown':
+        case '-':
+        case '_':
+          e.preventDefault();
+          e.stopPropagation();
+          this.player.nudgeWPM(-WPM_STEP);
           break;
         default:
           break;
