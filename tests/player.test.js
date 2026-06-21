@@ -187,6 +187,18 @@ test('pausing during a paragraph beat does not replay the word or double the bea
   assert.equal(player.getState(), 'finished');
 });
 
+test('close clears the beat flag so the next play starts at the first word', () => {
+  const { clock, frames, player } = makePlayer('alpha beta\n\ngamma');
+  player.play();
+  clock.advance(240); // -> beta
+  clock.advance(240); // beta done -> beat emitted (in beat)
+  player.close(); // must not leave _inBeat stuck
+  frames.length = 0;
+  player.play();
+  assert.equal(player.getIndex(), 0);
+  assert.equal(frames[0].token.text, 'alpha'); // first word, not skipped to beta
+});
+
 test('close resets to idle at index 0', () => {
   const { clock, player } = makePlayer('a b c');
   player.play();
