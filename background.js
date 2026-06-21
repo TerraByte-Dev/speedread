@@ -22,6 +22,7 @@ const CONTENT_FILES = [
   'vendor/readability.js',
   'content/reader-mode.js',
   'content/capture-selection.js',
+  'content/pdf-extract.js',
   'ui/fullscreen.js',
   'ui/widget.js',
   'content/inject.js',

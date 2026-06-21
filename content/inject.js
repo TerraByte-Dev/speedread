@@ -325,7 +325,7 @@
       this.applySettings(this.settings);
 
       this.show();
-      const result = this._capture(mode);
+      const result = await this._capture(mode);
       if (result.error) {
         this.toast(result.error);
         return;
@@ -338,7 +338,20 @@
       this.player.play();
     }
 
-    _capture(mode) {
+    async _capture(mode) {
+      // PDF viewer: a text selection still wins; otherwise read the document.
+      if (capture.isPdfViewer && capture.isPdfViewer()) {
+        if (mode !== 'article') {
+          const sel = capture.selection && capture.selection();
+          if (sel) return { tokens: this._toTokens(sel) };
+        }
+        const cap = await capture.pdf();
+        if (!cap || !cap.blocks.length) {
+          return { error: "Couldn't read this PDF's text (try scrolling it first)." };
+        }
+        return { tokens: tokenizer.tokenizeBlocks(cap.blocks) };
+      }
+
       const cap =
         mode === 'article'
           ? capture.article && capture.article()
@@ -351,11 +364,13 @@
               : 'Select some text first, then launch.',
         };
       }
-      const tokens =
-        cap.kind === 'blocks'
-          ? tokenizer.tokenizeBlocks(cap.blocks)
-          : tokenizer.tokenizeString(cap.text);
-      return { tokens };
+      return { tokens: this._toTokens(cap) };
+    }
+
+    _toTokens(cap) {
+      return cap.kind === 'blocks'
+        ? tokenizer.tokenizeBlocks(cap.blocks)
+        : tokenizer.tokenizeString(cap.text);
     }
 
     show() {
