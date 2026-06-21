@@ -286,7 +286,9 @@
       this.refs.word.classList.toggle('vr-heading', f.token.kind === 'heading');
       this.refs.ctxPrev.textContent = f.prev || '';
       this.refs.ctxNext.textContent = f.next || '';
-      const pct = f.total ? ((f.index + 1) / f.total) * 100 : 0;
+      // Same 0-based basis as seekToFraction (index/(total-1)) so the fill lines
+      // up with where a click on the bar lands.
+      const pct = f.total > 1 ? (f.index / (f.total - 1)) * 100 : 100;
       this.refs.progressFill.style.width = pct.toFixed(2) + '%';
       this.refs.meta.textContent = (f.index + 1) + ' / ' + f.total;
     }
@@ -415,10 +417,16 @@
       if (!this.host) return;
       if (this.surface === 'widget') {
         if (fullscreen) fullscreen.unlockScroll();
-        const p = (this.settings && this.settings.widgetPosition) || { x: 24, y: 24 };
         this.host.style.cssText = 'all: initial; position: fixed; z-index: 2147483647;';
-        this.host.style.left = p.x + 'px';
-        this.host.style.top = p.y + 'px';
+        // Clamp the remembered position to the CURRENT viewport, so a position
+        // saved on a bigger window/monitor can't strand the widget off-screen.
+        const p = (this.settings && this.settings.widgetPosition) || { x: 24, y: 24 };
+        const w = this.host.offsetWidth || 460;
+        const hgt = this.host.offsetHeight || 220;
+        const maxX = Math.max(0, (window.innerWidth || w) - w);
+        const maxY = Math.max(0, (window.innerHeight || hgt) - hgt);
+        this.host.style.left = Math.max(0, Math.min(maxX, p.x)) + 'px';
+        this.host.style.top = Math.max(0, Math.min(maxY, p.y)) + 'px';
       } else {
         this.host.style.cssText =
           'all: initial; position: fixed; inset: 0; z-index: 2147483647;';
@@ -453,7 +461,12 @@
     }
 
     _onKey(e) {
-      if (isEditable(e.target)) return;
+      // Resolve the true target across the shadow boundary: a keydown on our
+      // in-player controls is retargeted to the host at the document listener,
+      // so e.target would hide a focused slider/button. Use composedPath.
+      const real = (e.composedPath && e.composedPath()[0]) || e.target;
+      if (isEditable(real)) return; // INPUT (incl. range slider), TEXTAREA, etc.
+      if (real && real.tagName === 'BUTTON') return; // let a focused button act
       switch (e.key) {
         case ' ':
         case 'Spacebar':

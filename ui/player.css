@@ -120,6 +120,8 @@
   line-height: 1.1;
   letter-spacing: 0.01em;
   white-space: pre;
+  position: relative;
+  z-index: 1; /* the crisp active word paints OVER the faint context strip */
 }
 .vr-cell-left { flex: 1 1 0; text-align: right; }
 .vr-cell-pivot { flex: 0 0 auto; min-width: 0.6ch; text-align: center; color: var(--vr-orp); }
@@ -137,13 +139,14 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  max-width: 30%;
+  max-width: 24%;
   font-size: calc(var(--vr-size) * 0.42);
   color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
+  z-index: 0;
 }
 .vr-context-prev { left: 12px; text-align: right; }
 .vr-context-next { right: 12px; text-align: left; }

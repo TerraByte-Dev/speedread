@@ -64,7 +64,7 @@ async function getActiveTab() {
  * whole bundle on every trigger — re-injection only happens if no content
  * script answers the ping.
  * @param {number} tabId
- * @param {'selection'|'article'|'pdf'} mode
+ * @param {'selection'|'article'|'pick'} mode
  */
 async function launch(tabId, mode) {
   if (tabId == null) return;

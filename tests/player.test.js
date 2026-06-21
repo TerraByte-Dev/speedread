@@ -166,6 +166,27 @@ test('rampUp:false yields constant plain-word dwell', () => {
   assert.equal(ts[2] - ts[1], 240);
 });
 
+test('pausing during a paragraph beat does not replay the word or double the beat', () => {
+  const { clock, frames, player } = makePlayer('alpha beta\n\ngamma delta');
+  // tokens: alpha, beta(paragraphEnd), gamma, delta
+  player.play();
+  clock.advance(240); // alpha shown -> beta shown
+  clock.advance(240); // beta duration elapses -> beat frame emitted, in beat
+  const betaBefore = frames.filter((f) => f.type === 'word' && f.token.text === 'beta').length;
+  const beatsBefore = frames.filter((f) => f.type === 'beat').length;
+  assert.equal(beatsBefore, 1, 'a beat should have fired at the paragraph break');
+  player.pause();
+  player.play(); // resume from the beat
+  clock.advance(100000);
+  const betaAfter = frames.filter((f) => f.type === 'word' && f.token.text === 'beta').length;
+  const beatsAfter = frames.filter((f) => f.type === 'beat').length;
+  assert.equal(betaAfter, betaBefore, 'paragraph-ending word must not replay on resume');
+  assert.equal(beatsAfter, beatsBefore, 'beat must not be re-emitted on resume');
+  const words = frames.filter((f) => f.type === 'word').map((f) => f.token.text);
+  assert.ok(words.includes('gamma') && words.includes('delta'), 'resumes into the next paragraph');
+  assert.equal(player.getState(), 'finished');
+});
+
 test('close resets to idle at index 0', () => {
   const { clock, player } = makePlayer('a b c');
   player.play();
