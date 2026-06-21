@@ -47,6 +47,16 @@ test('classify flags numeric tokens (digits, no letters)', () => {
   assert.equal(tok.classify('word').isNumeric, false);
 });
 
+test('classify flags function words (the grammatical glue)', () => {
+  assert.equal(tok.classify('the').isFunction, true);
+  assert.equal(tok.classify('The').isFunction, true); // case-insensitive
+  assert.equal(tok.classify('of').isFunction, true);
+  assert.equal(tok.classify('and,').isFunction, true); // seen through trailing punctuation
+  assert.equal(tok.classify('narrator').isFunction, false);
+  assert.equal(tok.classify('not').isFunction, false); // negations deliberately excluded
+  assert.equal(tok.makeWordToken('the').isFunction, true);
+});
+
 test('classify flags long words at/over the threshold (12)', () => {
   assert.equal(tok.LONG_WORD_THRESHOLD, 12);
   assert.equal(tok.classify('abcdefghijk').isLong, false); // 11

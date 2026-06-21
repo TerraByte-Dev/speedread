@@ -58,6 +58,7 @@
     $('#t-ellipsis').value = settings.timing.ellipsisPause;
     $('#t-heading').value = settings.timing.headingHold;
     $('#t-numeric').value = settings.timing.numericHold;
+    $('#t-function').value = settings.timing.functionWordScale;
     $('#t-long').value = settings.timing.longWordPerChar;
     $('#f-hotkey').value = settings.launchHotkey;
     applyPreview();
@@ -129,6 +130,7 @@
       '#t-ellipsis': 'ellipsisPause',
       '#t-heading': 'headingHold',
       '#t-numeric': 'numericHold',
+      '#t-function': 'functionWordScale',
       '#t-long': 'longWordPerChar',
     };
     Object.keys(timingMap).forEach((sel) => {

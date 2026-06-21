@@ -41,6 +41,19 @@ test('holds and pauses ADD rather than stacking multiplicatively', () => {
   assert.equal(timing.wordDuration(h, { wpm: 250 }), 240 * 1.2 + 240 * 1.0); // 528, not 240*1.2*1.0...
 });
 
+test('function words are destressed for a narrator cadence', () => {
+  assert.equal(timing.wordDuration(W('the'), { wpm: 250 }), 240 * 0.85); // glue, faster
+  assert.equal(timing.wordDuration(W('narrator'), { wpm: 250 }), 240); // content word at base
+  // off at scale 1
+  assert.equal(
+    timing.wordDuration(W('the'), { wpm: 250, timing: { functionWordScale: 1 } }),
+    240
+  );
+  // headings are not destressed even when the word is glue
+  const h = W('the', { kind: 'heading', level: 2 });
+  assert.equal(timing.wordDuration(h, { wpm: 250 }), 240 * 1.2);
+});
+
 test('long words add per-character time beyond the threshold', () => {
   const t = W('abcdefghijklmno'); // length 15, threshold 12 -> overflow 3
   assert.equal(t.isLong, true);
