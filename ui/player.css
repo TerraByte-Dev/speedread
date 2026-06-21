@@ -20,8 +20,6 @@
   --panel: #1b1e24;
   --ctrl: #232730;
   --ctrl-h: #2c313c;
-  position: fixed;
-  z-index: 2147483647;
   box-sizing: border-box;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--fg);
@@ -52,7 +50,6 @@
 
 /* Surface layouts --------------------------------------------------------- */
 .vr-fullscreen {
-  inset: 0;
   width: 100%;
   height: 100%;
   display: flex;
@@ -73,6 +70,7 @@
 .vr-widget .vr-panel { padding: 0 16px 14px; }
 .vr-widget .vr-stage { min-height: 130px; }
 .vr-widget .vr-word { font-size: calc(var(--vr-size) * 0.6); }
+.vr-widget .vr-hintbar { display: none; }
 
 /* Widget titlebar (drag handle) ------------------------------------------ */
 .vr-titlebar {

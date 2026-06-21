@@ -23,6 +23,7 @@ const CONTENT_FILES = [
   'content/reader-mode.js',
   'content/capture-selection.js',
   'ui/fullscreen.js',
+  'ui/widget.js',
   'content/inject.js',
 ];
 

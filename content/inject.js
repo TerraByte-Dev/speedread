@@ -16,7 +16,7 @@
   if (window.__velocireaderReader) return; // idempotent re-injection
 
   const VR = window.Velocireader || {};
-  const { orp, tokenizer, timing, Player, storage, fullscreen, capture } = VR;
+  const { orp, tokenizer, timing, Player, storage, fullscreen, capture, widget } = VR;
 
   const CSS_URL = browser.runtime.getURL('ui/player.css');
   const FALLBACK_CSS =
@@ -104,6 +104,13 @@
       this._buildView();
       this._createPlayer();
       this.applySettings(this.settings);
+
+      if (widget && this.refs.titlebar) {
+        this._teardownDrag = widget.makeDraggable(this.refs.titlebar, this.host, (pos) => {
+          this.settings.widgetPosition = pos;
+          if (storage && storage.store) storage.store.set({ widgetPosition: pos }).catch(() => {});
+        });
+      }
     }
 
     async _loadStyles() {
@@ -155,6 +162,13 @@
       });
       const wpmReadout = h('div', { class: 'vr-wpm-readout' });
       const wpm = h('div', { class: 'vr-wpm' }, [wpmSlider, wpmReadout]);
+      const surfaceBtn = h('button', {
+        class: 'vr-btn vr-btn-surface',
+        type: 'button',
+        title: 'Full-screen / widget (F)',
+        text: '⊞',
+        on: { click: () => this.toggleSurface() },
+      });
       const closeBtn = h('button', {
         class: 'vr-btn vr-btn-close',
         type: 'button',
@@ -166,12 +180,15 @@
         playBtn,
         wpm,
         h('div', { class: 'vr-spacer' }),
+        surfaceBtn,
         closeBtn,
       ]);
 
       const meta = h('div', { class: 'vr-meta' });
       const hint = h('div', { class: 'vr-hintbar' });
-      hint.appendChild(document.createTextNode('Space play/pause · ↑/↓ speed · Esc close'));
+      hint.appendChild(
+        document.createTextNode('Space play/pause · ↑/↓ speed · F window · Esc close')
+      );
 
       const titlebar = h('div', { class: 'vr-titlebar' }, [
         h('span', { class: 'vr-brand' }),
@@ -311,10 +328,31 @@
 
     show() {
       if (!this.host.isConnected) document.documentElement.appendChild(this.host);
-      this.host.style.cssText =
-        'all: initial; position: fixed; inset: 0; z-index: 2147483647;';
-      if (this.surface === 'fullscreen' && fullscreen) fullscreen.lockScroll();
+      this._positionHost();
       document.addEventListener('keydown', this._onKey, true);
+    }
+
+    _positionHost() {
+      if (!this.host) return;
+      if (this.surface === 'widget') {
+        if (fullscreen) fullscreen.unlockScroll();
+        const p = (this.settings && this.settings.widgetPosition) || { x: 24, y: 24 };
+        this.host.style.cssText = 'all: initial; position: fixed; z-index: 2147483647;';
+        this.host.style.left = p.x + 'px';
+        this.host.style.top = p.y + 'px';
+      } else {
+        this.host.style.cssText =
+          'all: initial; position: fixed; inset: 0; z-index: 2147483647;';
+        if (fullscreen) fullscreen.lockScroll();
+      }
+    }
+
+    toggleSurface() {
+      this.surface = this.surface === 'fullscreen' ? 'widget' : 'fullscreen';
+      this.refs.surface.classList.toggle('vr-fullscreen', this.surface === 'fullscreen');
+      this.refs.surface.classList.toggle('vr-widget', this.surface === 'widget');
+      this._positionHost();
+      if (storage && storage.store) storage.store.set({ surface: this.surface }).catch(() => {});
     }
 
     close() {
@@ -351,6 +389,12 @@
           e.preventDefault();
           e.stopPropagation();
           this.player.nudgeWPM(-WPM_STEP);
+          break;
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          e.stopPropagation();
+          this.toggleSurface();
           break;
         default:
           break;
