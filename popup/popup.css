@@ -1,0 +1,66 @@
+:root {
+  --vr-bg: #16181d;
+  --vr-fg: #f5f6f8;
+  --vr-muted: #9aa0aa;
+  --vr-pivot: #e02323;
+  --vr-line: #2c2f36;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  width: 268px;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: var(--vr-bg);
+  color: var(--vr-fg);
+}
+
+.vr-popup { padding: 16px; }
+
+.vr-head { margin-bottom: 14px; }
+
+.vr-mark {
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-size: 15px;
+}
+.vr-pivot { color: var(--vr-pivot); }
+
+.vr-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.vr-btn {
+  appearance: none;
+  border: 1px solid var(--vr-line);
+  background: #1f222a;
+  color: var(--vr-fg);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.vr-btn:hover { border-color: #3a3f49; background: #242832; }
+
+.vr-btn--primary {
+  background: var(--vr-pivot);
+  border-color: var(--vr-pivot);
+  color: #fff;
+  font-weight: 600;
+}
+.vr-btn--primary:hover { background: #c41f1f; }
+
+.vr-hint {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--vr-muted);
+}
+
+kbd {
+  background: #11131a;
+  border: 1px solid var(--vr-line);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

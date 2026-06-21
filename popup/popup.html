@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Velocireader</title>
+  </head>
+  <body>
+    <div class="vr-popup">
+      <header class="vr-head">
+        <span class="vr-mark">VELOCI<span class="vr-pivot">R</span>EADER</span>
+      </header>
+
+      <div class="vr-actions">
+        <button id="read-selection" type="button" class="vr-btn vr-btn--primary">
+          Read selection
+        </button>
+        <button id="read-article" type="button" class="vr-btn">Read whole article</button>
+      </div>
+
+      <p class="vr-hint">
+        Select text on the page first, or use “whole article”. Hotkey:
+        <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>.
+      </p>
+    </div>
+
+    <script src="../vendor/browser-polyfill.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

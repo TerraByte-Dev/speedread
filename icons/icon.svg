@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Velocireader">
+  <rect width="128" height="128" rx="28" fill="#16181d"/>
+  <rect x="61" y="18" width="4" height="92" rx="2" fill="#2c2f36"/>
+  <path d="M28 44 L52 64 L28 84 Z" fill="#f5f6f8"/>
+  <path d="M58 44 L82 64 L58 84 Z" fill="#f5f6f8"/>
+  <circle cx="98" cy="64" r="9" fill="#e02323"/>
+</svg>
