@@ -150,7 +150,11 @@
       ]);
 
       const progressFill = h('div', { class: 'vr-progress-fill' });
-      const progress = h('div', { class: 'vr-progress' }, [progressFill]);
+      const progress = h(
+        'div',
+        { class: 'vr-progress', title: 'Click to scrub', on: { click: (e) => this._scrub(e) } },
+        [progressFill]
+      );
 
       const playBtn = h('button', {
         class: 'vr-btn vr-btn-play',
@@ -186,8 +190,24 @@
         text: '✕',
         on: { click: () => this.close() },
       });
+      const backBtn = h('button', {
+        class: 'vr-btn vr-btn-rewind',
+        type: 'button',
+        title: 'Previous sentence (←)',
+        text: '⟨',
+        on: { click: () => this.player.prevSentence() },
+      });
+      const fwdBtn = h('button', {
+        class: 'vr-btn vr-btn-forward',
+        type: 'button',
+        title: 'Next sentence (→)',
+        text: '⟩',
+        on: { click: () => this.player.nextSentence() },
+      });
       const controls = h('div', { class: 'vr-controls' }, [
+        backBtn,
         playBtn,
+        fwdBtn,
         wpm,
         h('div', { class: 'vr-spacer' }),
         surfaceBtn,
@@ -197,7 +217,9 @@
       const meta = h('div', { class: 'vr-meta' });
       const hint = h('div', { class: 'vr-hintbar' });
       hint.appendChild(
-        document.createTextNode('Space play/pause · ↑/↓ speed · F window · Esc close')
+        document.createTextNode(
+          'Space play/pause · ↑/↓ speed · ←/→ sentence · F window · Esc close'
+        )
       );
 
       const titlebar = h('div', { class: 'vr-titlebar' }, [
@@ -357,6 +379,13 @@
       }
     }
 
+    _scrub(e) {
+      const rect = this.refs.progress.getBoundingClientRect();
+      if (!rect.width) return;
+      const f = (e.clientX - rect.left) / rect.width;
+      this.player.seekToFraction(f);
+    }
+
     toggleSurface() {
       this.surface = this.surface === 'fullscreen' ? 'widget' : 'fullscreen';
       this.refs.surface.classList.toggle('vr-fullscreen', this.surface === 'fullscreen');
@@ -399,6 +428,16 @@
           e.preventDefault();
           e.stopPropagation();
           this.player.nudgeWPM(-WPM_STEP);
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          e.stopPropagation();
+          this.player.prevSentence();
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          e.stopPropagation();
+          this.player.nextSentence();
           break;
         case 'f':
         case 'F':
