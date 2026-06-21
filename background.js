@@ -12,7 +12,17 @@
 'use strict';
 
 // Content scripts injected on demand, in load order. Grows as phases land.
-const CONTENT_FILES = ['content/inject.js'];
+const CONTENT_FILES = [
+  'vendor/browser-polyfill.js',
+  'lib/storage.js',
+  'lib/orp.js',
+  'lib/tokenizer.js',
+  'lib/timing.js',
+  'lib/player.js',
+  'content/capture-selection.js',
+  'ui/fullscreen.js',
+  'content/inject.js',
+];
 
 const MENU = {
   selection: 'vr-read-selection',

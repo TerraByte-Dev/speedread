@@ -42,5 +42,11 @@
       "suggested_key": { "default": "Alt+Shift+A" },
       "description": "Read the whole article with Velocireader (reader mode)"
     }
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["ui/player.css"],
+      "matches": ["<all_urls>"]
+    }
+  ]
 }

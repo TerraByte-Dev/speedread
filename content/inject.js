@@ -1,92 +1,315 @@
 /*
- * inject.js — PHASE 0 SKELETON.
+ * inject.js — the content-side orchestrator (Phase 1: core RSVP).
  *
- * Proves the plumbing: the background can inject us, we answer the ping, and we
- * can mount an isolated Shadow-DOM overlay over any page and tear it back down.
- * Reads hardcoded text only. Phase 1 replaces the body with the real RSVP
- * player (tokenizer -> timing -> ORP render -> full-screen surface).
+ * Mounts an isolated Shadow-DOM player over the page, wires the Player state
+ * machine (lib/player.js) to an ORP 3-span word display (lib/orp.js), reads the
+ * current selection, tokenizes it (lib/tokenizer.js), and flashes it on the
+ * full-screen surface. Play/pause via Space or the button; Esc closes.
  *
- * No innerHTML — nodes are built with the DOM API (lint-clean, no injection
- * surface). `browser` is native in a Firefox content script.
+ * Later phases enrich this same file: live WPM (2), reader mode (3), structural
+ * capture (4), context strip + widget + F-toggle (5), sentence nav + scrub (7).
+ *
+ * Loaded after the lib/* and vendor/* scripts, so window.Velocireader.* exist.
  */
 (() => {
   'use strict';
-  if (window.__velocireaderLoaded) return;
-  window.__velocireaderLoaded = true;
+  if (window.__velocireaderReader) return; // idempotent re-injection
 
-  const HOST_ID = 'velocireader-host';
-  const DEMO_TEXT =
-    'Velocireader skeleton is live. This overlay is mounted in an isolated ' +
-    'Shadow DOM so the page cannot style it and it cannot leak into the page. ' +
-    'Press Esc to close.';
+  const VR = window.Velocireader || {};
+  const { orp, tokenizer, timing, Player, storage, fullscreen, capture } = VR;
 
-  const STYLE = `
-    :host { all: initial; }
-    .overlay {
-      position: fixed; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(16, 18, 22, 0.96);
-      font-family: system-ui, sans-serif; color: #f5f6f8;
-    }
-    .card { max-width: 640px; padding: 32px; text-align: center; line-height: 1.5; }
-    .title { color: #e02323; font-weight: 700; letter-spacing: .04em; margin-bottom: 16px; }
-    .close {
-      margin-top: 24px; padding: 8px 18px; cursor: pointer;
-      background: #e02323; color: #fff; border: 0; border-radius: 6px; font-size: 15px;
-    }`;
+  const CSS_URL = browser.runtime.getURL('ui/player.css');
+  const FALLBACK_CSS =
+    ':host{all:initial}.vr-surface{position:fixed;z-index:2147483647;color:#f5f6f8;' +
+    'font-family:system-ui,sans-serif}.vr-fullscreen{inset:0;display:flex;align-items:center;' +
+    'justify-content:center;background:#16181d}.vr-word{display:flex;width:100%;font-size:64px;' +
+    'font-weight:600}.vr-cell-left{flex:1;text-align:right}.vr-cell-right{flex:1;text-align:left}' +
+    '.vr-cell-pivot{color:#e02323;text-align:center}';
 
-  function el(tag, className, text) {
+  function h(tag, opts, children) {
     const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
+    opts = opts || {};
+    if (opts.class) node.className = opts.class;
+    if (opts.text != null) node.textContent = opts.text;
+    if (opts.type) node.type = opts.type;
+    if (opts.title) node.title = opts.title;
+    if (opts.attrs) for (const k in opts.attrs) node.setAttribute(k, opts.attrs[k]);
+    if (opts.on) for (const ev in opts.on) node.addEventListener(ev, opts.on[ev]);
+    if (children) for (const c of children) if (c) node.appendChild(c);
     return node;
   }
 
-  let host = null;
-
-  function close() {
-    if (host && host.parentNode) host.parentNode.removeChild(host);
-    host = null;
-    document.removeEventListener('keydown', onKey, true);
+  function isEditable(target) {
+    if (!target) return false;
+    const tag = target.tagName;
+    return (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      target.isContentEditable === true
+    );
   }
 
-  function onKey(e) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      close();
+  async function loadSettings() {
+    if (storage && storage.store) {
+      try {
+        return await storage.store.get();
+      } catch (_) {
+        /* fall through */
+      }
+    }
+    return storage ? storage.getDefaults() : {};
+  }
+
+  function resolveTheme(pref) {
+    if (pref === 'light' || pref === 'dark') return pref;
+    const m = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    return m && m.matches ? 'dark' : 'light';
+  }
+
+  class Reader {
+    constructor() {
+      this.host = null;
+      this.root = null;
+      this.refs = null;
+      this.player = null;
+      this.settings = null;
+      this.surface = 'fullscreen';
+      this._toastTimer = null;
+      this._onKey = this._onKey.bind(this);
+    }
+
+    async ensureMounted() {
+      if (this.host) return;
+      this.settings = await loadSettings();
+      this.surface = this.settings.surface || 'fullscreen';
+
+      this.host = document.createElement('div');
+      this.host.id = 'velocireader-host';
+      this.root = this.host.attachShadow({ mode: 'open' });
+      await this._loadStyles();
+      this._buildView();
+      this._createPlayer();
+      this.applySettings(this.settings);
+    }
+
+    async _loadStyles() {
+      const style = document.createElement('style');
+      try {
+        const res = await fetch(CSS_URL);
+        style.textContent = await res.text();
+      } catch (_) {
+        style.textContent = FALLBACK_CSS;
+      }
+      this.root.appendChild(style);
+    }
+
+    _buildView() {
+      const left = h('span', { class: 'vr-cell-left' });
+      const pivot = h('span', { class: 'vr-cell-pivot' });
+      const right = h('span', { class: 'vr-cell-right' });
+      const word = h('div', { class: 'vr-word' }, [left, pivot, right]);
+      const ctxPrev = h('div', { class: 'vr-context vr-context-prev' });
+      const ctxNext = h('div', { class: 'vr-context vr-context-next' });
+      const stage = h('div', { class: 'vr-stage' }, [
+        h('div', { class: 'vr-guide-top' }),
+        h('div', { class: 'vr-guide-bottom' }),
+        ctxPrev,
+        word,
+        ctxNext,
+      ]);
+
+      const progressFill = h('div', { class: 'vr-progress-fill' });
+      const progress = h('div', { class: 'vr-progress' }, [progressFill]);
+
+      const playBtn = h('button', {
+        class: 'vr-btn vr-btn-play',
+        type: 'button',
+        title: 'Play / pause (Space)',
+        text: '▶',
+        on: { click: () => this.player.toggle() },
+      });
+      const wpmReadout = h('div', { class: 'vr-wpm-readout' });
+      const closeBtn = h('button', {
+        class: 'vr-btn vr-btn-close',
+        type: 'button',
+        title: 'Close (Esc)',
+        text: '✕',
+        on: { click: () => this.close() },
+      });
+      const controls = h('div', { class: 'vr-controls' }, [
+        playBtn,
+        wpmReadout,
+        h('div', { class: 'vr-spacer' }),
+        closeBtn,
+      ]);
+
+      const meta = h('div', { class: 'vr-meta' });
+      const hint = h('div', { class: 'vr-hintbar' });
+      hint.appendChild(document.createTextNode('Space play/pause · Esc close'));
+
+      const titlebar = h('div', { class: 'vr-titlebar' }, [
+        h('span', { class: 'vr-brand' }),
+        h('div', { class: 'vr-spacer' }),
+      ]);
+      titlebar.firstChild.appendChild(document.createTextNode('VELOCI'));
+      titlebar.firstChild.appendChild(h('span', { class: 'vr-bp', text: 'R' }));
+      titlebar.firstChild.appendChild(document.createTextNode('EADER'));
+
+      const panel = h('div', { class: 'vr-panel' }, [stage, progress, controls, meta, hint]);
+      const surface = h('div', { class: 'vr-surface' }, [titlebar, panel]);
+      this.root.appendChild(surface);
+
+      this.refs = {
+        surface, panel, stage, word, left, pivot, right,
+        ctxPrev, ctxNext, progress, progressFill, playBtn, wpmReadout, meta, titlebar,
+      };
+    }
+
+    _createPlayer() {
+      this.player = new Player({
+        settings: this.settings,
+        timing,
+        onFrame: (f) => this._renderFrame(f),
+        onStateChange: (s) => this._onState(s),
+        onWpmChange: () => this._updateWpm(),
+      });
+    }
+
+    applySettings(s) {
+      const el = this.refs.surface;
+      const theme = resolveTheme(s.theme);
+      el.classList.toggle('vr-theme-dark', theme === 'dark');
+      el.classList.toggle('vr-theme-light', theme === 'light');
+      el.classList.remove('vr-font-sans', 'vr-font-serif', 'vr-font-mono');
+      el.classList.add('vr-font-' + (s.font || 'sans'));
+      el.classList.toggle('vr-context-on', !!s.contextStrip);
+      this.surface = s.surface || 'fullscreen';
+      el.classList.toggle('vr-fullscreen', this.surface === 'fullscreen');
+      el.classList.toggle('vr-widget', this.surface === 'widget');
+      el.style.setProperty('--vr-orp', s.orpColor || '#e02323');
+      el.style.setProperty('--vr-size', (s.fontSizePx || 64) + 'px');
+      this._updateWpm();
+    }
+
+    // ---- rendering --------------------------------------------------------
+
+    _renderFrame(f) {
+      if (f.type === 'beat') {
+        this.refs.left.textContent = '';
+        this.refs.pivot.textContent = '';
+        this.refs.right.textContent = '';
+        return;
+      }
+      const parts = orp.split(f.token.text);
+      this.refs.left.textContent = parts.left;
+      this.refs.pivot.textContent = parts.pivot;
+      this.refs.right.textContent = parts.right;
+      this.refs.word.classList.toggle('vr-heading', f.token.kind === 'heading');
+      this.refs.ctxPrev.textContent = f.prev || '';
+      this.refs.ctxNext.textContent = f.next || '';
+      const pct = f.total ? ((f.index + 1) / f.total) * 100 : 0;
+      this.refs.progressFill.style.width = pct.toFixed(2) + '%';
+      this.refs.meta.textContent = (f.index + 1) + ' / ' + f.total;
+    }
+
+    _onState(state) {
+      this.refs.playBtn.textContent = state === 'playing' ? '⏸' : '▶';
+    }
+
+    _updateWpm() {
+      if (!this.player) return;
+      this.refs.wpmReadout.textContent = this.player.getWPM() + ' WPM';
+    }
+
+    toast(msg) {
+      const stage = this.refs.stage;
+      let t = stage.querySelector('.vr-toast');
+      if (!t) {
+        t = h('div', { class: 'vr-toast' });
+        stage.appendChild(t);
+      }
+      t.textContent = msg;
+      if (this._toastTimer) clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => {
+        if (t && t.parentNode) t.parentNode.removeChild(t);
+      }, 2200);
+    }
+
+    // ---- lifecycle --------------------------------------------------------
+
+    async launch(mode) {
+      await this.ensureMounted();
+      // Refresh settings each launch so option changes take effect.
+      this.settings = await loadSettings();
+      this.player.updateSettings(this.settings);
+      this.applySettings(this.settings);
+
+      const tokens = this._capture(mode);
+      this.show();
+      if (tokens === null) {
+        this.toast('Select some text first, then launch.');
+        return;
+      }
+      if (!tokens.length) {
+        this.toast('Nothing readable found.');
+        return;
+      }
+      this.player.setTokens(tokens);
+      this.player.play();
+    }
+
+    _capture(mode) {
+      // Phase 1 supports selection only; article/pdf land in later phases.
+      if (mode === 'selection') {
+        const cap = capture.selection && capture.selection();
+        if (!cap) return null;
+        return tokenizer.tokenizeString(cap.text);
+      }
+      return null;
+    }
+
+    show() {
+      if (!this.host.isConnected) document.documentElement.appendChild(this.host);
+      this.host.style.cssText =
+        'all: initial; position: fixed; inset: 0; z-index: 2147483647;';
+      if (this.surface === 'fullscreen' && fullscreen) fullscreen.lockScroll();
+      document.addEventListener('keydown', this._onKey, true);
+    }
+
+    close() {
+      if (this.player) this.player.close();
+      if (fullscreen) fullscreen.unlockScroll();
+      document.removeEventListener('keydown', this._onKey, true);
+      if (this.host && this.host.parentNode) this.host.parentNode.removeChild(this.host);
+    }
+
+    _onKey(e) {
+      if (isEditable(e.target)) return;
+      switch (e.key) {
+        case ' ':
+        case 'Spacebar':
+          e.preventDefault();
+          e.stopPropagation();
+          this.player.toggle();
+          break;
+        case 'Escape':
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+          break;
+        default:
+          break;
+      }
     }
   }
 
-  function mount() {
-    if (host) return;
-    host = document.createElement('div');
-    host.id = HOST_ID;
-    host.style.cssText = 'all: initial; position: fixed; inset: 0; z-index: 2147483647;';
-    const root = host.attachShadow({ mode: 'open' });
-
-    const style = document.createElement('style');
-    style.textContent = STYLE;
-
-    const card = el('div', 'card');
-    card.appendChild(el('div', 'title', 'VELOCIREADER · Phase 0'));
-    card.appendChild(el('div', 'body', DEMO_TEXT));
-    const closeBtn = el('button', 'close', 'Close (Esc)');
-    closeBtn.type = 'button';
-    closeBtn.addEventListener('click', close);
-    card.appendChild(closeBtn);
-
-    const overlay = el('div', 'overlay');
-    overlay.appendChild(card);
-
-    root.appendChild(style);
-    root.appendChild(overlay);
-    document.documentElement.appendChild(host);
-    document.addEventListener('keydown', onKey, true);
-  }
+  const reader = new Reader();
+  window.__velocireaderReader = reader;
 
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg) return;
     if (msg.type === 'vr:ping') return Promise.resolve({ ok: true });
-    if (msg.type === 'vr:launch') mount();
+    if (msg.type === 'vr:launch') reader.launch(msg.mode);
   });
 })();
