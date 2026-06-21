@@ -275,28 +275,32 @@
       this.player.updateSettings(this.settings);
       this.applySettings(this.settings);
 
-      const tokens = this._capture(mode);
       this.show();
-      if (tokens === null) {
-        this.toast('Select some text first, then launch.');
+      const result = this._capture(mode);
+      if (result.error) {
+        this.toast(result.error);
         return;
       }
-      if (!tokens.length) {
+      if (!result.tokens.length) {
         this.toast('Nothing readable found.');
         return;
       }
-      this.player.setTokens(tokens);
+      this.player.setTokens(result.tokens);
       this.player.play();
     }
 
     _capture(mode) {
-      // Phase 1 supports selection only; article/pdf land in later phases.
-      if (mode === 'selection') {
-        const cap = capture.selection && capture.selection();
-        if (!cap) return null;
-        return tokenizer.tokenizeString(cap.text);
+      if (mode === 'article') {
+        const cap = capture.article && capture.article();
+        if (!cap) {
+          return { error: "Couldn't extract an article here — try selecting text instead." };
+        }
+        return { tokens: tokenizer.tokenizeBlocks(cap.blocks) };
       }
-      return null;
+      // default: selection
+      const cap = capture.selection && capture.selection();
+      if (!cap) return { error: 'Select some text first, then launch.' };
+      return { tokens: tokenizer.tokenizeString(cap.text) };
     }
 
     show() {

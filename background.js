@@ -19,6 +19,8 @@ const CONTENT_FILES = [
   'lib/tokenizer.js',
   'lib/timing.js',
   'lib/player.js',
+  'vendor/readability.js',
+  'content/reader-mode.js',
   'content/capture-selection.js',
   'ui/fullscreen.js',
   'content/inject.js',
