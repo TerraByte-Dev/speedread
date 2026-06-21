@@ -67,7 +67,7 @@ async function getActiveTab() {
  * @param {'selection'|'article'|'pick'} mode
  */
 async function launch(tabId, mode) {
-  if (tabId == null) return;
+  if (tabId == null) return { ok: false, stage: 'tab', error: 'no tab id' };
   let injected = true;
   try {
     await browser.tabs.sendMessage(tabId, { type: 'vr:ping' });
@@ -75,19 +75,25 @@ async function launch(tabId, mode) {
     injected = false;
   }
   if (!injected) {
+    if (!browser.scripting || !browser.scripting.executeScript) {
+      return { ok: false, stage: 'api', error: 'browser.scripting.executeScript unavailable' };
+    }
     try {
       await browser.scripting.executeScript({ target: { tabId }, files: CONTENT_FILES });
     } catch (err) {
-      // Privileged pages (about:, addons.mozilla.org, view-source) refuse
-      // injection. Nothing we can do — fail quietly.
-      console.warn('Velocireader: cannot inject into this page —', err && err.message);
-      return;
+      // Privileged pages (about:, addons.mozilla.org, view-source) refuse injection.
+      const error = (err && err.message) || String(err);
+      console.warn('Velocireader: cannot inject into this page —', error);
+      return { ok: false, stage: 'inject', error };
     }
   }
   try {
     await browser.tabs.sendMessage(tabId, { type: 'vr:launch', mode });
+    return { ok: true };
   } catch (err) {
-    console.warn('Velocireader: launch message failed —', err && err.message);
+    const error = (err && err.message) || String(err);
+    console.warn('Velocireader: launch message failed —', error);
+    return { ok: false, stage: 'launch-msg', error };
   }
 }
 
@@ -112,8 +118,10 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
 
 browser.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === 'vr:launch-active') {
-    getActiveTab().then((tab) => {
-      if (tab) launch(tab.id, msg.mode || 'selection');
+    return getActiveTab().then((tab) => {
+      if (!tab) return { ok: false, stage: 'tab', error: 'no active tab' };
+      return launch(tab.id, msg.mode || 'selection');
     });
   }
+  return undefined;
 });

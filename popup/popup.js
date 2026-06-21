@@ -2,8 +2,25 @@
  * which owns the inject-and-start flow on the active tab. */
 'use strict';
 
-function launch(mode) {
-  browser.runtime.sendMessage({ type: 'vr:launch-active', mode }).finally(() => window.close());
+function setStatus(msg, isErr) {
+  const el = document.getElementById('vr-status');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('err', !!isErr);
+}
+
+async function launch(mode) {
+  setStatus('Launching…'); // synchronous — proves the click handler fired
+  try {
+    const res = await browser.runtime.sendMessage({ type: 'vr:launch-active', mode });
+    if (res && res.ok) {
+      window.close();
+      return;
+    }
+    setStatus('Failed @' + ((res && res.stage) || '?') + ': ' + ((res && res.error) || 'no response'), true);
+  } catch (e) {
+    setStatus('Error: ' + (e && e.message ? e.message : String(e)), true);
+  }
 }
 
 document.getElementById('read-selection').addEventListener('click', () => launch('selection'));

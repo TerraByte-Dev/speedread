@@ -85,6 +85,16 @@ body {
 .vr-link:hover { text-decoration: underline; }
 .vr-hint-inline { font-size: 11px; color: var(--vr-muted); }
 
+.vr-status {
+  margin: 10px 0 0;
+  min-height: 15px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--vr-muted);
+  word-break: break-word;
+}
+.vr-status.err { color: #ff9b9b; }
+
 .vr-hint {
   margin: 14px 0 0;
   font-size: 12px;

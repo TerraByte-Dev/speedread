@@ -15,7 +15,15 @@
   'use strict';
   if (window.__velocireaderReader) return; // idempotent re-injection
 
-  const VR = window.Velocireader || {};
+  // The lib/* and ui/* modules attach to `globalThis.Velocireader`; in a Firefox
+  // content-script sandbox `globalThis`, `self`, and `window` are not guaranteed
+  // to be the same object, so resolve the namespace from whichever holds it.
+  const G = typeof globalThis !== 'undefined' ? globalThis : self;
+  const VR =
+    (G && G.Velocireader) ||
+    (typeof self !== 'undefined' && self.Velocireader) ||
+    window.Velocireader ||
+    {};
   const { orp, tokenizer, timing, Player, storage, fullscreen, capture, widget } = VR;
 
   const CSS_URL = browser.runtime.getURL('ui/player.css');
@@ -515,12 +523,36 @@
     }
   }
 
+  function showFatal(err) {
+    try {
+      console.error('Velocireader: failed to start —', err);
+    } catch (_) {
+      /* ignore */
+    }
+    try {
+      const d = document.createElement('div');
+      d.style.cssText =
+        'all:initial;position:fixed;left:12px;bottom:12px;z-index:2147483647;max-width:360px;' +
+        'padding:11px 14px;background:#3a1212;color:#ffd7d7;font:13px/1.4 system-ui,sans-serif;' +
+        'border:1px solid #7a2a2a;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.4)';
+      d.textContent = "Velocireader couldn't start on this page.";
+      document.documentElement.appendChild(d);
+      setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 6000);
+    } catch (_) {
+      /* nothing more we can do */
+    }
+  }
+
   const reader = new Reader();
   window.__velocireaderReader = reader;
 
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg) return;
     if (msg.type === 'vr:ping') return Promise.resolve({ ok: true });
-    if (msg.type === 'vr:launch') reader.launch(msg.mode);
+    if (msg.type === 'vr:launch') {
+      Promise.resolve()
+        .then(() => reader.launch(msg.mode))
+        .catch((err) => showFatal(err));
+    }
   });
 })();
