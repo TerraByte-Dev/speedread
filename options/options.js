@@ -51,9 +51,13 @@
     $('#f-size-val').value = settings.fontSizePx + ' px';
     $('#f-color').value = settings.orpColor;
     $('#f-context').checked = settings.contextStrip;
-    $('#t-clause').value = settings.timing.clausePause;
+    $('#t-comma').value = settings.timing.commaPause;
+    $('#t-colon').value = settings.timing.colonPause;
+    $('#t-dash').value = settings.timing.dashPause;
     $('#t-sentence').value = settings.timing.sentencePause;
+    $('#t-ellipsis').value = settings.timing.ellipsisPause;
     $('#t-heading').value = settings.timing.headingHold;
+    $('#t-numeric').value = settings.timing.numericHold;
     $('#t-long').value = settings.timing.longWordPerChar;
     $('#f-hotkey').value = settings.launchHotkey;
     applyPreview();
@@ -118,9 +122,13 @@
     $('#f-context').addEventListener('change', (e) => setScalar('contextStrip', e.target.checked));
 
     const timingMap = {
-      '#t-clause': 'clausePause',
+      '#t-comma': 'commaPause',
+      '#t-colon': 'colonPause',
+      '#t-dash': 'dashPause',
       '#t-sentence': 'sentencePause',
+      '#t-ellipsis': 'ellipsisPause',
       '#t-heading': 'headingHold',
+      '#t-numeric': 'numericHold',
       '#t-long': 'longWordPerChar',
     };
     Object.keys(timingMap).forEach((sel) => {

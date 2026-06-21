@@ -18,10 +18,10 @@ function memBackend(initial) {
 
 test('getDefaults returns a deep clone (callers cannot mutate the canon)', () => {
   const a = storage.getDefaults();
-  a.timing.clausePause = 999;
+  a.timing.commaPause = 999;
   a.targetWPM = 1;
   const b = storage.getDefaults();
-  assert.equal(b.timing.clausePause, 1.5);
+  assert.equal(b.timing.commaPause, 0.4);
   assert.equal(b.targetWPM, 250);
 });
 
@@ -38,9 +38,9 @@ test('mergeDefaults overlays scalar overrides', () => {
 });
 
 test('mergeDefaults merges nested objects, keeping sibling defaults', () => {
-  const s = storage.mergeDefaults({ timing: { clausePause: 2 } });
-  assert.equal(s.timing.clausePause, 2);
-  assert.equal(s.timing.sentencePause, 2.25); // default kept
+  const s = storage.mergeDefaults({ timing: { commaPause: 0.9 } });
+  assert.equal(s.timing.commaPause, 0.9);
+  assert.equal(s.timing.sentencePause, 1.0); // default kept
   const p = storage.mergeDefaults({ widgetPosition: { x: 100 } });
   assert.equal(p.widgetPosition.x, 100);
   assert.equal(p.widgetPosition.y, 24);
@@ -78,7 +78,7 @@ test('setTiming updates one knob without clobbering siblings', async () => {
   await store.setTiming({ headingHold: 3 });
   const s = await store.get();
   assert.equal(s.timing.headingHold, 3);
-  assert.equal(s.timing.clausePause, 1.5); // sibling default kept
+  assert.equal(s.timing.commaPause, 0.4); // sibling default kept
   assert.equal(s.targetWPM, 280); // unrelated setting kept
 });
 

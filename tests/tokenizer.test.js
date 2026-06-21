@@ -25,6 +25,19 @@ test('classify detects clause enders, mutually exclusive with sentence', () => {
   assert.equal(tok.classify('end.').endsClause, false); // sentence wins
 });
 
+test('classify reports the strongest trailing boundary', () => {
+  assert.equal(tok.classify('end.').boundary, 'sentence');
+  assert.equal(tok.classify('really?').boundary, 'sentence');
+  assert.equal(tok.classify('wait…').boundary, 'ellipsis');
+  assert.equal(tok.classify('wait...').boundary, 'ellipsis');
+  assert.equal(tok.classify('list:').boundary, 'colon');
+  assert.equal(tok.classify('two;').boundary, 'colon');
+  assert.equal(tok.classify('however,').boundary, 'comma');
+  assert.equal(tok.classify('aside—').boundary, 'dash'); // em dash
+  assert.equal(tok.classify('plain').boundary, '');
+  assert.equal(tok.makeWordToken('end.').boundary, 'sentence'); // carried onto the token
+});
+
 test('classify flags numeric tokens (digits, no letters)', () => {
   assert.equal(tok.classify('2026').isNumeric, true);
   assert.equal(tok.classify('1,234').isNumeric, true);
