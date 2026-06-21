@@ -86,6 +86,7 @@
       this.settings = null;
       this.surface = 'fullscreen';
       this._toastTimer = null;
+      this._cancelPick = null;
       this._onKey = this._onKey.bind(this);
       this._persistWpm = debounce((wpm) => {
         if (storage && storage.store) storage.store.set({ targetWPM: wpm }).catch(() => {});
@@ -324,6 +325,11 @@
       this.player.updateSettings(this.settings);
       this.applySettings(this.settings);
 
+      if (mode === 'pick') {
+        this._startPick();
+        return;
+      }
+
       this.show();
       const result = await this._capture(mode);
       if (result.error) {
@@ -373,9 +379,35 @@
         : tokenizer.tokenizeString(cap.text);
     }
 
+    _startPick() {
+      if (!capture.pickBlock) {
+        this.show();
+        this.toast('Click-to-read is unavailable here.');
+        return;
+      }
+      if (this._cancelPick) this._cancelPick();
+      this._cancelPick = capture.pickBlock({
+        onPick: (blocks) => {
+          this._cancelPick = null;
+          this.show();
+          if (!blocks || !blocks.length) {
+            this.toast('No readable text there.');
+            return;
+          }
+          this.player.setTokens(tokenizer.tokenizeBlocks(blocks));
+          this.player.play();
+        },
+        onCancel: () => {
+          this._cancelPick = null;
+        },
+      });
+    }
+
     show() {
       if (!this.host.isConnected) document.documentElement.appendChild(this.host);
       this._positionHost();
+      // Idempotent: never stack a second keydown handler on re-launch.
+      document.removeEventListener('keydown', this._onKey, true);
       document.addEventListener('keydown', this._onKey, true);
     }
 
@@ -410,6 +442,10 @@
     }
 
     close() {
+      if (this._cancelPick) {
+        this._cancelPick();
+        this._cancelPick = null;
+      }
       if (this.player) this.player.close();
       if (fullscreen) fullscreen.unlockScroll();
       document.removeEventListener('keydown', this._onKey, true);

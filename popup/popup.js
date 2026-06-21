@@ -8,6 +8,7 @@ function launch(mode) {
 
 document.getElementById('read-selection').addEventListener('click', () => launch('selection'));
 document.getElementById('read-article').addEventListener('click', () => launch('article'));
+document.getElementById('read-pick').addEventListener('click', () => launch('pick'));
 document.getElementById('open-options').addEventListener('click', () => {
   browser.runtime.openOptionsPage().finally(() => window.close());
 });

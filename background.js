@@ -22,6 +22,7 @@ const CONTENT_FILES = [
   'vendor/readability.js',
   'content/reader-mode.js',
   'content/capture-selection.js',
+  'content/capture-click.js',
   'content/pdf-extract.js',
   'ui/fullscreen.js',
   'ui/widget.js',
@@ -31,6 +32,7 @@ const CONTENT_FILES = [
 const MENU = {
   selection: 'vr-read-selection',
   article: 'vr-read-article',
+  pick: 'vr-read-pick',
 };
 
 async function setupMenus() {
@@ -43,6 +45,11 @@ async function setupMenus() {
   browser.contextMenus.create({
     id: MENU.article,
     title: 'Read this page with Velocireader',
+    contexts: ['page'],
+  });
+  browser.contextMenus.create({
+    id: MENU.pick,
+    title: 'Read a paragraph (click to pick)…',
     contexts: ['page'],
   });
 }
@@ -100,6 +107,7 @@ browser.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab) return;
   if (info.menuItemId === MENU.selection) launch(tab.id, 'selection');
   else if (info.menuItemId === MENU.article) launch(tab.id, 'article');
+  else if (info.menuItemId === MENU.pick) launch(tab.id, 'pick');
 });
 
 browser.runtime.onMessage.addListener((msg) => {
