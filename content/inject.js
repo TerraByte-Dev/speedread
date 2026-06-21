@@ -111,6 +111,16 @@
           if (storage && storage.store) storage.store.set({ widgetPosition: pos }).catch(() => {});
         });
       }
+
+      // Live-apply settings changed elsewhere (options page) while open.
+      if (storage && storage.store && storage.store.onChange) {
+        storage.store.onChange((s) => {
+          this.settings = s;
+          if (this.player) this.player.updateSettings(s);
+          this.applySettings(s);
+          if (this.host && this.host.isConnected) this._positionHost();
+        });
+      }
     }
 
     async _loadStyles() {

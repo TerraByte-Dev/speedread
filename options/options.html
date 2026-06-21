@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="options.css" />
+    <title>Velocireader — Settings</title>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <h1>VELOCI<span class="p">R</span>EADER</h1>
+        <p class="sub">Settings · stored locally, nothing leaves your machine.</p>
+      </header>
+
+      <section class="preview" id="preview">
+        <div class="pword" id="pv-word">
+          <span class="cell-left" id="pv-left"></span
+          ><span class="cell-pivot" id="pv-pivot"></span
+          ><span class="cell-right" id="pv-right"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Reading</h2>
+        <div class="row">
+          <label for="f-wpm">Default speed</label>
+          <div class="ctl"><input type="range" id="f-wpm" min="50" max="1500" step="10" />
+            <output id="f-wpm-val" class="val"></output></div>
+        </div>
+        <div class="row">
+          <label for="f-ramp">Ease-in ramp at start/resume</label>
+          <div class="ctl"><input type="checkbox" id="f-ramp" /></div>
+        </div>
+        <div class="row">
+          <label for="f-surface">Default surface</label>
+          <div class="ctl"><select id="f-surface">
+            <option value="fullscreen">Full screen</option>
+            <option value="widget">Widget</option>
+          </select></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Appearance</h2>
+        <div class="row">
+          <label for="f-theme">Theme</label>
+          <div class="ctl"><select id="f-theme">
+            <option value="auto">Auto (system)</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <label for="f-font">Font</label>
+          <div class="ctl"><select id="f-font">
+            <option value="sans">Sans</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Mono (most stable pivot)</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <label for="f-size">Word size</label>
+          <div class="ctl"><input type="range" id="f-size" min="28" max="140" step="2" />
+            <output id="f-size-val" class="val"></output></div>
+        </div>
+        <div class="row">
+          <label for="f-color">ORP pivot color</label>
+          <div class="ctl"><input type="color" id="f-color" />
+            <button type="button" id="btn-color-reset" class="mini">reset</button></div>
+        </div>
+        <div class="row">
+          <label for="f-context">Context strip (faint prev/next word)</label>
+          <div class="ctl"><input type="checkbox" id="f-context" /></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Advanced timing</h2>
+        <p class="note">Multipliers on the base word duration; pauses make reading feel less
+          machine-gun. Higher = longer hold.</p>
+        <div class="row">
+          <label for="t-clause">Clause pause (, ; :) ×</label>
+          <div class="ctl"><input type="number" id="t-clause" min="1" max="4" step="0.05" /></div>
+        </div>
+        <div class="row">
+          <label for="t-sentence">Sentence pause (. ! ?) ×</label>
+          <div class="ctl"><input type="number" id="t-sentence" min="1" max="5" step="0.05" /></div>
+        </div>
+        <div class="row">
+          <label for="t-heading">Heading hold ×</label>
+          <div class="ctl"><input type="number" id="t-heading" min="1" max="5" step="0.05" /></div>
+        </div>
+        <div class="row">
+          <label for="t-long">Long-word add (ms per extra char)</label>
+          <div class="ctl"><input type="number" id="t-long" min="0" max="60" step="1" /></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Launch shortcut</h2>
+        <p class="note">Reading the selection / page. Format like <kbd>Alt+Shift+R</kbd>. Default is
+          <kbd>Alt+Shift+R</kbd> (<kbd>Ctrl+Shift+R</kbd> is Firefox's reload).</p>
+        <div class="row">
+          <label for="f-hotkey">Shortcut</label>
+          <div class="ctl">
+            <input type="text" id="f-hotkey" spellcheck="false" />
+            <button type="button" id="btn-hotkey" class="mini">Save</button>
+          </div>
+        </div>
+        <p class="status" id="hotkey-status"></p>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <button type="button" id="btn-reset" class="danger">Reset all settings to defaults</button>
+          <span class="status" id="reset-status"></span>
+        </div>
+      </section>
+    </main>
+
+    <script src="../vendor/browser-polyfill.js"></script>
+    <script src="../lib/storage.js"></script>
+    <script src="../lib/orp.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

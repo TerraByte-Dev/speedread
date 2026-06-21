@@ -8,3 +8,24 @@ function launch(mode) {
 
 document.getElementById('read-selection').addEventListener('click', () => launch('selection'));
 document.getElementById('read-article').addEventListener('click', () => launch('article'));
+document.getElementById('open-options').addEventListener('click', () => {
+  browser.runtime.openOptionsPage().finally(() => window.close());
+});
+
+// Quick WPM control, backed by the shared settings store.
+(async () => {
+  const store = window.Velocireader && window.Velocireader.storage && window.Velocireader.storage.store;
+  const slider = document.getElementById('q-wpm');
+  const readout = document.getElementById('q-wpm-val');
+  if (!store) {
+    readout.textContent = '';
+    return;
+  }
+  const s = await store.get();
+  slider.value = s.targetWPM;
+  readout.textContent = s.targetWPM + ' WPM';
+  slider.addEventListener('input', () => {
+    readout.textContent = slider.value + ' WPM';
+    store.set({ targetWPM: Number(slider.value) }).catch(() => {});
+  });
+})();

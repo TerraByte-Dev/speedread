@@ -19,13 +19,22 @@
         <button id="read-article" type="button" class="vr-btn">Read whole article</button>
       </div>
 
-      <p class="vr-hint">
-        Select text on the page first, or use “whole article”. Hotkey:
-        <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>.
-      </p>
+      <div class="vr-quick">
+        <label for="q-wpm">Speed</label>
+        <input type="range" id="q-wpm" min="50" max="1500" step="10" />
+        <span id="q-wpm-val" class="q-val"></span>
+      </div>
+
+      <div class="vr-foot">
+        <button id="open-options" type="button" class="vr-link">Settings…</button>
+        <span class="vr-hint-inline">
+          <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>
+        </span>
+      </div>
     </div>
 
     <script src="../vendor/browser-polyfill.js"></script>
+    <script src="../lib/storage.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

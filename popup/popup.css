@@ -49,6 +49,42 @@ body {
 }
 .vr-btn--primary:hover { background: #c41f1f; }
 
+.vr-quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 10px;
+  font-size: 12.5px;
+  color: var(--vr-muted);
+}
+.vr-quick label { flex: 0 0 auto; }
+.vr-quick input[type="range"] { flex: 1; accent-color: var(--vr-pivot); }
+.vr-quick .q-val {
+  flex: 0 0 auto;
+  min-width: 58px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--vr-fg);
+}
+
+.vr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.vr-link {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: #8ab4ff;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 0;
+}
+.vr-link:hover { text-decoration: underline; }
+.vr-hint-inline { font-size: 11px; color: var(--vr-muted); }
+
 .vr-hint {
   margin: 14px 0 0;
   font-size: 12px;
