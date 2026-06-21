@@ -27,9 +27,13 @@ Full module map is in the spec (§3 Architecture). In short: `manifest.json`, `b
 - **Background knowledge →** `../03-reference/`.
 - **Cutting a release →** `../04-ship/release-checklist.md`.
 
-## Build / run (fill in as the build lands)
+## Build / run
+- `npm install` — dev deps (web-ext, @mozilla/readability, webextension-polyfill).
+- `npm test` — unit tests for the pure logic (`node --test`, no extra deps).
+- `npm run lint` — `web-ext lint` (clean except 2 warnings inside vendored Readability).
+- `npm run build` — `web-ext build` → `web-ext-artifacts/velocireader-<v>.zip`.
+- `npm run start:firefox` — scratch Firefox with the extension loaded.
 - Load unpacked: `about:debugging` → This Firefox → Load Temporary Add-on → pick `manifest.json`.
-- Lint/build/sign later via `web-ext` (see the release checklist).
 
 ## Don'ts
 - Don't keep live state in background globals (MV3 background is ephemeral) — persist via

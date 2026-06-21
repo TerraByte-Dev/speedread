@@ -9,8 +9,11 @@ module.exports = {
     'package-lock.json',
     'web-ext-config.cjs',
     'README.md',
+    'CLAUDE.md',
+    'AGENTS.md',
     'docs',
     '.gitignore',
+    '.gitattributes',
     'web-ext-artifacts',
   ],
 };
