@@ -290,17 +290,23 @@
     }
 
     _capture(mode) {
-      if (mode === 'article') {
-        const cap = capture.article && capture.article();
-        if (!cap) {
-          return { error: "Couldn't extract an article here — try selecting text instead." };
-        }
-        return { tokens: tokenizer.tokenizeBlocks(cap.blocks) };
+      const cap =
+        mode === 'article'
+          ? capture.article && capture.article()
+          : capture.selection && capture.selection();
+      if (!cap) {
+        return {
+          error:
+            mode === 'article'
+              ? "Couldn't extract an article here — try selecting text instead."
+              : 'Select some text first, then launch.',
+        };
       }
-      // default: selection
-      const cap = capture.selection && capture.selection();
-      if (!cap) return { error: 'Select some text first, then launch.' };
-      return { tokens: tokenizer.tokenizeString(cap.text) };
+      const tokens =
+        cap.kind === 'blocks'
+          ? tokenizer.tokenizeBlocks(cap.blocks)
+          : tokenizer.tokenizeString(cap.text);
+      return { tokens };
     }
 
     show() {
