@@ -13,9 +13,9 @@
 .vr-surface {
   --vr-orp: #e02323;
   --vr-size: 64px;
-  --bg: #16181d;
+  --bg: #171c1c;
   --fg: #f5f6f8;
-  --faint: rgba(245, 246, 248, 0.26);
+  --faint: #9da6a5;
   --line: #2c2f36;
   --panel: #1b1e24;
   --ctrl: #232730;
@@ -28,11 +28,11 @@
 
 /* Themes ------------------------------------------------------------------ */
 .vr-surface.vr-theme-light {
-  --bg: #faf9f7;
-  --fg: #1b1d22;
-  --faint: rgba(27, 29, 34, 0.30);
+  --bg: #f7f6f1;
+  --fg: #222825;
+  --faint: #676f68;
   --line: #d9d6d0;
-  --panel: #ffffff;
+  --panel: #fffefa;
   --ctrl: #efece7;
   --ctrl-h: #e4e0d9;
 }
@@ -74,6 +74,7 @@
 
 /* Widget titlebar (drag handle) ------------------------------------------ */
 .vr-titlebar {
+  touch-action: none;
   display: none;
   align-items: center;
   gap: 8px;
@@ -108,12 +109,13 @@
   transform: translateX(-50%);
 }
 .vr-guide-top { top: calc(50% - var(--vr-size) * 0.92); }
-.vr-guide-bottom { top: calc(50% + var(--vr-size) * 0.30); }
+.vr-guide-bottom { top: calc(50% + var(--vr-size) * 0.62); }
 .vr-widget .vr-guide-top { top: calc(50% - var(--vr-size) * 0.6); }
-.vr-widget .vr-guide-bottom { top: calc(50% + var(--vr-size) * 0.18); }
+.vr-widget .vr-guide-bottom { top: calc(50% + var(--vr-size) * 0.35); }
 
 .vr-word {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   width: 100%;
   font-size: var(--vr-size);
   font-weight: 600;
@@ -123,9 +125,9 @@
   position: relative;
   z-index: 1; /* the crisp active word paints OVER the faint context strip */
 }
-.vr-cell-left { flex: 1 1 0; text-align: right; }
-.vr-cell-pivot { flex: 0 0 auto; min-width: 0.6ch; text-align: center; color: var(--vr-orp); }
-.vr-cell-right { flex: 1 1 0; text-align: left; }
+.vr-cell-left { width: max-content; justify-self: end; }
+.vr-cell-pivot { min-width: 0.6ch; text-align: center; color: var(--vr-orp); }
+.vr-cell-right { width: max-content; justify-self: start; }
 
 /* Heading words: a subtle size/tint cue (spec §6) */
 .vr-word.vr-heading { font-weight: 800; }
@@ -137,10 +139,9 @@
 /* Context strip — faint prev/next flanking the active word at the edges */
 .vr-context {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: 1%;
   max-width: 24%;
-  font-size: calc(var(--vr-size) * 0.42);
+  font-size: min(20px, calc(var(--vr-size) * 0.32));
   color: var(--faint);
   white-space: nowrap;
   overflow: hidden;
@@ -155,7 +156,7 @@
 /* Progress bar ------------------------------------------------------------ */
 .vr-progress {
   position: relative;
-  height: 6px;
+  height: 9px;
   border-radius: 4px;
   background: var(--ctrl);
   cursor: pointer;
@@ -195,6 +196,16 @@
 .vr-btn:focus-visible { outline: 2px solid var(--vr-orp); outline-offset: 2px; }
 .vr-btn-play { background: var(--vr-orp); border-color: var(--vr-orp); color: #fff; width: 46px; }
 .vr-btn-play:hover { filter: brightness(0.92); }
+
+.vr-fullscreen { overflow: auto; }
+.vr-controls { justify-content: center; }
+.vr-widget .vr-panel { max-height: calc(96vh - 36px); overflow: auto; }
+@media (max-width: 600px) {
+  .vr-controls .vr-spacer, .vr-hintbar { display: none; }
+  .vr-controls .vr-wpm { order: 1; flex-basis: 100%; justify-content: center; }
+  .vr-controls .vr-btn { height: 44px; width: 44px; }
+  .vr-stage { min-height: 185px; }
+}
 
 .vr-spacer { flex: 1; }
 

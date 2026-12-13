@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Velocireader",
   "version": "1.0.0",
-  "description": "RSVP speed-reading: flash text one word at a time with a red ORP pivot and structure-aware timing.",
+  "description": "Read selections, articles and local files one word at a time with adjustable speed, a fixed focus letter and natural pauses.",
   "browser_specific_settings": {
     "gecko": {
       "id": "velocireader@terrabytesolutions.dev",

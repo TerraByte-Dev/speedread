@@ -113,6 +113,10 @@
       this._buildView();
       this._createPlayer();
       this.applySettings(this.settings);
+      new ResizeObserver(() => this._fitWord()).observe(this.refs.stage);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.player.pause();
+      });
 
       if (widget && this.refs.titlebar) {
         this._teardownDrag = widget.makeDraggable(this.refs.titlebar, this.host, (pos) => {
@@ -178,7 +182,7 @@
         attrs: {
           min: String(Player.MIN_WPM),
           max: String(Player.MAX_WPM),
-          step: '10',
+          step: '5',
           'aria-label': 'Words per minute',
         },
         on: { input: (e) => this.player.setWPM(Number(e.target.value)) },
@@ -276,9 +280,21 @@
       el.style.setProperty('--vr-orp', s.orpColor || '#e02323');
       el.style.setProperty('--vr-size', (s.fontSizePx || 64) + 'px');
       this._updateWpm();
+      this._fitWord();
     }
 
     // ---- rendering --------------------------------------------------------
+
+    _fitWord() {
+      const { word, left, pivot, right, stage } = this.refs;
+      if (!stage.clientWidth) return;
+      word.style.fontSize = '';
+      const width = 2 * Math.max(left.offsetWidth, right.offsetWidth) + pivot.offsetWidth;
+      const available = stage.clientWidth - 24;
+      if (width > available) {
+        word.style.fontSize = parseFloat(getComputedStyle(word).fontSize) * available / width + 'px';
+      }
+    }
 
     _renderFrame(f) {
       if (f.type === 'beat') {
@@ -292,6 +308,8 @@
       this.refs.pivot.textContent = parts.pivot;
       this.refs.right.textContent = parts.right;
       this.refs.word.classList.toggle('vr-heading', f.token.kind === 'heading');
+      this.refs.word.dir = /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(f.token.text) ? 'rtl' : 'ltr';
+      this._fitWord();
       this.refs.ctxPrev.textContent = f.prev || '';
       this.refs.ctxNext.textContent = f.next || '';
       // Same 0-based basis as seekToFraction (index/(total-1)) so the fill lines
@@ -303,6 +321,7 @@
 
     _onState(state) {
       this.refs.playBtn.textContent = state === 'playing' ? '⏸' : '▶';
+      this.refs.playBtn.setAttribute('aria-label', state === 'playing' ? 'Pause' : 'Play');
     }
 
     _updateWpm() {
@@ -330,6 +349,7 @@
 
     async launch(mode) {
       await this.ensureMounted();
+      this.close();
       // Refresh settings each launch so option changes take effect.
       this.settings = await loadSettings();
       this.player.updateSettings(this.settings);
@@ -340,8 +360,8 @@
         return;
       }
 
-      this.show();
       const result = await this._capture(mode);
+      this.show();
       if (result.error) {
         this.toast(result.error);
         return;
@@ -462,7 +482,7 @@
         this._cancelPick();
         this._cancelPick = null;
       }
-      if (this.player) this.player.close();
+      if (this.player) this.player.setTokens([]);
       if (fullscreen) fullscreen.unlockScroll();
       document.removeEventListener('keydown', this._onKey, true);
       if (this.host && this.host.parentNode) this.host.parentNode.removeChild(this.host);
@@ -473,8 +493,10 @@
       // in-player controls is retargeted to the host at the document listener,
       // so e.target would hide a focused slider/button. Use composedPath.
       const real = (e.composedPath && e.composedPath()[0]) || e.target;
-      if (isEditable(real)) return; // INPUT (incl. range slider), TEXTAREA, etc.
-      if (real && real.tagName === 'BUTTON') return; // let a focused button act
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key !== 'Escape' && isEditable(real) &&
+          (this.root.contains(real) || this.surface === 'widget')) return;
+      if (real && real.tagName === 'BUTTON' && e.key === ' ' && real.matches(':focus-visible')) return;
       switch (e.key) {
         case ' ':
         case 'Spacebar':
@@ -550,9 +572,11 @@
     if (!msg) return;
     if (msg.type === 'vr:ping') return Promise.resolve({ ok: true });
     if (msg.type === 'vr:launch') {
-      Promise.resolve()
-        .then(() => reader.launch(msg.mode))
-        .catch((err) => showFatal(err));
+      // Acknowledge only after capture or the paragraph picker is ready.
+      return reader.launch(msg.mode).then(() => ({ ok: true })).catch((err) => {
+        showFatal(err);
+        return { ok: false, stage: 'capture' };
+      });
     }
   });
 })();

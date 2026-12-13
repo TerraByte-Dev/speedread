@@ -33,7 +33,7 @@
     box.style.setProperty('--pc', settings.orpColor);
     const word = $('#pv-word');
     word.className = 'pword font-' + settings.font;
-    word.style.fontSize = Math.round(settings.fontSizePx * 0.85) + 'px';
+    word.style.setProperty('--size', Math.round(settings.fontSizePx * 0.85) + 'px');
     const parts = orp.split('Velocireader');
     $('#pv-left').textContent = parts.left;
     $('#pv-pivot').textContent = parts.pivot;
@@ -64,22 +64,22 @@
     applyPreview();
   }
 
-  const persistScalar = debounce((partial) => {
-    if (store) store.set(partial).catch(() => {});
+  let changes = {};
+  const persist = debounce(() => {
+    if (store) store.set(changes).catch(() => {});
+    changes = {};
   }, 250);
 
   function setScalar(key, value) {
     settings[key] = value;
-    persistScalar({ [key]: value });
+    changes[key] = value;
+    persist();
   }
-
-  const persistTiming = debounce((knob) => {
-    if (store) store.setTiming(knob).catch(() => {});
-  }, 250);
 
   function setTimingKnob(key, value) {
     settings.timing[key] = value;
-    persistTiming({ [key]: value });
+    changes.timing = settings.timing;
+    persist();
   }
 
   function status(id, msg, cls) {
@@ -140,6 +140,12 @@
       });
     });
 
+    if (typeof browser.commands.update !== 'function') {
+      $('#f-hotkey').closest('.row').hidden = true;
+      $('#f-hotkey').closest('.row').style.display = 'none';
+      $('#f-hotkey').closest('section').querySelector('.note').textContent =
+        'Change shortcuts in your browser’s extension shortcut settings (chrome://extensions/shortcuts in Chrome).';
+    }
     $('#btn-hotkey').addEventListener('click', async () => {
       const val = $('#f-hotkey').value.trim();
       try {
@@ -153,10 +159,11 @@
     });
 
     $('#btn-reset').addEventListener('click', async () => {
+      changes = {};
       const defaults = storage.getDefaults();
       if (store) await store.set(defaults);
       try {
-        await browser.commands.update({ name: 'launch-selection', shortcut: defaults.launchHotkey });
+        if (browser.commands.update) await browser.commands.update({ name: 'launch-selection', shortcut: defaults.launchHotkey });
       } catch (_) {
         /* ignore */
       }

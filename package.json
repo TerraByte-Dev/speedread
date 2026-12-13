@@ -1,17 +1,24 @@
 {
   "name": "velocireader",
   "version": "1.0.0",
-  "description": "Firefox RSVP speed-reading extension with ORP pivot and structure-aware timing.",
+  "description": "Offline-first RSVP reader for the web, Firefox and Chromium.",
   "private": true,
   "type": "commonjs",
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
     "lint": "web-ext lint",
-    "build": "web-ext build --overwrite-dest",
+    "prepare": "node scripts/build.js --imports",
+    "build": "node scripts/build.js",
+    "preview": "node scripts/serve.js",
+    "test:browser": "node tests/browser.cjs",
     "start:firefox": "web-ext run"
   },
   "devDependencies": {
     "@mozilla/readability": "^0.6.0",
+    "@resvg/resvg-js": "2.6.2",
+    "fflate": "0.8.4",
+    "pdfjs-dist": "5.4.624",
+    "playwright-core": "1.64.1",
     "web-ext": "^10.4.0",
     "webextension-polyfill": "^0.12.0"
   }

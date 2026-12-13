@@ -1,12 +1,36 @@
 # Velocireader
 
-A Firefox (Manifest V3) **RSVP speed-reading** extension. It turns selected text,
-whole articles, or PDFs into a one-word-at-a-time *flash* reading experience: each
-word is flashed at a fixed screen position with a red **ORP pivot** letter, and the
-pacing is **structure-aware** so titles, sentence ends, and paragraph breaks don't
-whip by indistinguishably.
+Read one word at a time on a phone or desktop, or launch the reader directly on
+a page in Firefox or Chrome. A highlighted letter stays in place while the timing
+adapts to titles, punctuation, numbers, and paragraph breaks.
 
-> Internal project codename: **SpeedRead**. Published product: **Velocireader**.
+> SpeedRead is the internal project name. Velocireader is the user-facing name.
+
+## Start reading
+
+Run `npm ci` and `npm run build` in this directory. The build produces four local options.
+
+| Where | How to start |
+|---|---|
+| Desktop, no installation | Open `dist/Velocireader.html` in a modern browser. The single file works offline. |
+| Phone or browser | Double-click `Read on phone.cmd` on Windows or run `npm run preview -- --lan`. Open the displayed URL on your phone using the same trusted Wi-Fi. Close the window to stop sharing. For a permanent installable site, serve `dist/web/` over HTTPS. |
+| Chrome or Edge | Enable Developer mode in the browser's extensions page, choose **Load unpacked** and select `dist/chrome/`. |
+| Firefox | In `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `dist/firefox/manifest.json`. This lasts until Firefox restarts. |
+
+`npm run preview` alone serves the web build on loopback. Offline caching in the web
+build needs HTTPS or localhost and an initial online visit. The LAN preview uses HTTP.
+ZIPs in `web-ext-artifacts/` are unsigned builds for testing or distribution preparation.
+
+Try **Paste text** or **Open file**. TXT, basic Markdown, text PDFs, DOCX and
+unprotected EPUB files are processed locally. Complex layouts can change reading
+order. Scans require OCR first. File size is limited to 64 MB.
+Tap the large word to play or pause, or a word in **Source text** to jump there.
+Use the bookmark beside the title to keep a copy and your position in **Library**.
+Choose **Remove** there to forget a saved text.
+
+The extension toolbar also opens this reader, including on pages where a browser
+blocks overlays. For built-in PDF viewers, save the PDF first and use **Open file**
+if the browser prevents page capture.
 
 ---
 
@@ -55,7 +79,10 @@ Default launch hotkey: **`Alt+Shift+R`** (rebindable on the options page).
 ```sh
 npm install          # dev deps: web-ext, @mozilla/readability, webextension-polyfill
 npm test             # unit tests for the pure logic (tokenizer, timing, ORP, storage, player)
+npm run build        # web, portable HTML, Firefox and Chrome
 npm run lint         # web-ext lint
+npx playwright-core install chromium  # once for browser testing
+npm run test:browser # browser smoke tests after building
 npm run start:firefox  # launch a scratch Firefox with the extension loaded
 ```
 
@@ -116,10 +143,15 @@ a fake clock.
 
 ## Privacy
 
-Velocireader stores your settings in `browser.storage.local` and nothing else. No
-network calls, no telemetry, no data leaves your machine.
+Reading material is processed on the device. By default only settings are saved.
+The bookmark button saves extracted text in IndexedDB and a position in local
+storage. There is no account, telemetry, or cross-device sync. Each browser
+profile and site origin has its own library. Clearing site data or removing
+the extension can remove saved items. Opening the portable file from another
+path may use a different library. The web app caches its own assets for offline use.
 
 ## License
 
-Project code: see repository. Vendored libraries keep their own licenses
-(Readability: Apache-2.0; webextension-polyfill: MPL-2.0) — see `vendor/`.
+Vendored libraries keep their respective licenses (Readability and PDF.js under
+Apache-2.0, webextension-polyfill under MPL-2.0, fflate under MIT). The build
+copies PDF.js and fflate and their licenses from the installed packages.

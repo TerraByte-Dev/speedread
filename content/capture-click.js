@@ -80,6 +80,8 @@
     }
 
     function onClick(e) {
+      // Touch and keyboard activation need not fire a mousemove first.
+      current = findBlock(e.target);
       if (!current) return;
       e.preventDefault();
       e.stopPropagation();

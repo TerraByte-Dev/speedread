@@ -5,7 +5,7 @@
 > `../CLAUDE.md`. The `AGENTS.md` beside this only says "read this."
 
 ## What this is
-A Firefox (Manifest V3) browser extension that turns selected text, articles, and PDFs into an
+A standalone web reader and Firefox/Chromium extensions that turn text, articles, and local files into an
 RSVP reading experience — one word at a time, flashed at a fixed position with a red ORP pivot
 and structure-aware timing.
 
@@ -14,7 +14,8 @@ and structure-aware timing.
   `browser_specific_settings.gecko.id` set.
 - **Vanilla JS, no framework.** Keep the bundle tiny.
 - **UI in a Shadow DOM root** so host-page CSS can't wreck the player (and vice-versa).
-- Firefox first; architect for a later Chrome port, but don't spend effort on it in v1.
+- Firefox is the source manifest. `scripts/build.js` builds Chrome, Firefox, web and portable targets.
+- `index.html` and `reader/` are the responsive reader. Keep document import and bookmarks on device.
 
 ## Where things go (once scaffolded)
 Full module map is in the spec (§3 Architecture). In short: `manifest.json`, `background.js`,
@@ -28,10 +29,11 @@ Full module map is in the spec (§3 Architecture). In short: `manifest.json`, `b
 - **Cutting a release →** `../04-ship/release-checklist.md`.
 
 ## Build / run
-- `npm install` — dev deps (web-ext, @mozilla/readability, webextension-polyfill).
+- `npm ci` — dev dependencies and locally packaged file import libraries.
 - `npm test` — unit tests for the pure logic (`node --test`, no extra deps).
-- `npm run lint` — `web-ext lint` (clean except 2 warnings inside vendored Readability).
-- `npm run build` — `web-ext build` → `web-ext-artifacts/velocireader-<v>.zip`.
+- `npm run lint` — `web-ext lint` (warnings in vendored Readability and PDF.js).
+- `npm run build` — `dist/` and target ZIPs under `web-ext-artifacts/`.
+- `npm run test:browser` — after building and installing Playwright Chromium. Set ENGINE to firefox or webkit for other engines.
 - `npm run start:firefox` — scratch Firefox with the extension loaded.
 - Load unpacked: `about:debugging` → This Firefox → Load Temporary Add-on → pick `manifest.json`.
 

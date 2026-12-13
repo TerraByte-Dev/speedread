@@ -48,7 +48,9 @@ body {
 }
 .preview.dark { background: #16181d; color: #f5f6f8; }
 .preview.light { background: #faf9f7; color: #1b1d22; }
-.pword { display: flex; width: 80%; font-size: 56px; font-weight: 600; }
+.preview { overflow: hidden; }
+.pword { display: flex; width: 100%; font-size: min(var(--size, 56px), 6vw, 62px); font-weight: 600; }
+.cell-left, .cell-right { min-width: 0; }
 .pword.font-sans { font-family: system-ui, sans-serif; }
 .pword.font-serif { font-family: Georgia, "Times New Roman", serif; }
 .pword.font-mono { font-family: ui-monospace, Menlo, monospace; }
@@ -112,6 +114,11 @@ input[type="color"] {
   padding: 2px;
 }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--pivot); }
+@media (max-width: 560px) {
+  .row { gap: 8px; flex-wrap: wrap; }
+  .row label { flex-basis: 140px; }
+  input[type="range"] { width: min(140px,45vw); }
+}
 .val { min-width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 button {

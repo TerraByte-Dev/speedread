@@ -17,7 +17,7 @@ async function launch(mode) {
       window.close();
       return;
     }
-    setStatus('Failed @' + ((res && res.stage) || '?') + ': ' + ((res && res.error) || 'no response'), true);
+    setStatus('This page cannot open the reader. Use “Paste text or open a file” instead.', true);
   } catch (e) {
     setStatus('Error: ' + (e && e.message ? e.message : String(e)), true);
   }
@@ -26,6 +26,9 @@ async function launch(mode) {
 document.getElementById('read-selection').addEventListener('click', () => launch('selection'));
 document.getElementById('read-article').addEventListener('click', () => launch('article'));
 document.getElementById('read-pick').addEventListener('click', () => launch('pick'));
+document.getElementById('open-reader').addEventListener('click', () => {
+  browser.tabs.create({url:browser.runtime.getURL('index.html')}).then(() => window.close());
+});
 document.getElementById('open-options').addEventListener('click', () => {
   browser.runtime.openOptionsPage().finally(() => window.close());
 });
@@ -40,6 +43,9 @@ document.getElementById('open-options').addEventListener('click', () => {
     return;
   }
   const s = await store.get();
+  const commands = await browser.commands.getAll();
+  document.querySelector('.vr-hint-inline').textContent =
+    commands.find(cmd => cmd.name === 'launch-selection')?.shortcut || '';
   slider.value = s.targetWPM;
   readout.textContent = s.targetWPM + ' WPM';
   slider.addEventListener('input', () => {

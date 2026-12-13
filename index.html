@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6f1">
+  <title>Velocireader</title>
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="reader/style.css">
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="library" viewBox="0 0 24 24"><path d="M3 4v16M7 4v16M11 8v12M15 4l5 16"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5.5 9h.1m4 0h.1m4 0h.1m4 0h.1M5.5 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15.4h8"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 16.5 5.5 21Z"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v2M3 18l2.5-7H23l-2.6 7.4a2 2 0 0 1-2 1.4H5A2 2 0 0 1 3 18Z"/></symbol>
+    <symbol id="paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4.5H6a2 2 0 0 0-2 2V20a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.8q0-2.1 2-1l12 7q2 1.2 0 2.4l-12 7q-2 1-2-1Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7.5 5v14m9-14v14"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5l11 7-11 7Z"/><path stroke-width="2.5" d="M19 5v14"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h9m6 0h3"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header><nav>
+    <strong class="brand"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M3 5l10 11L3 27m13-22 10 11-10 11" stroke-width="5.8"/><circle cx="36" cy="16" r="3.6" fill="currentColor" stroke="none"/></svg>Velocireader</strong>
+    <button id="shelf"><svg><use href="#library"/></svg>Library</button>
+    <span class="rule"></span>
+    <button id="keys" class="icon" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg><use href="#keyboard"/></svg></button>
+    <button id="theme" class="icon" title="Switch theme" aria-label="Switch theme"><svg><use href="#moon"/></svg></button>
+  </nav></header>
+  <main>
+    <div class="source">
+      <div class="title"><h1 id="title"></h1><button id="save" class="icon" aria-label="Save to library" title="Save to library"><svg><use href="#bookmark"/></svg></button></div>
+      <div class="actions">
+        <input type="file" hidden id="file-input" accept=".txt,.md,.markdown,.pdf,.epub,.docx,text/plain,application/pdf">
+        <button class="outline" id="open" title="TXT, Markdown, PDF, EPUB or DOCX"><svg><use href="#file"/></svg>Open file</button>
+        <button class="solid" id="paste-text"><svg><use href="#paste"/></svg>Paste text</button>
+      </div>
+    </div>
+    <section class="reader" aria-label="Reader">
+      <div class="stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="strip">
+          <span id="state" role="status">Ready</span>
+          <button class="icon" id="focus" aria-label="Focus mode" title="Focus mode (F)"><svg><use href="#expand"/></svg></button>
+        </div>
+        <button id="word" aria-label="Play or pause" tabindex="-1" dir="ltr"><span id="left"></span><span id="pivot"></span><span id="right"></span></button>
+      </div>
+      <div class="deck">
+        <input id="progress" type="range" min="0" value="0" aria-label="Reading position">
+        <div class="metadata"><span id="position"></span><span id="estimate"><svg><use href="#clock"/></svg><span id="remaining"></span></span></div>
+        <div class="controls">
+          <div class="speed">
+            <button id="slower" aria-label="Decrease speed" title="Slower (↓)">−</button>
+            <label><input type="number" id="speed" min="50" max="1500" inputmode="numeric" aria-label="Words per minute"> WPM</label>
+            <button id="faster" aria-label="Increase speed" title="Faster (↑)">+</button>
+          </div>
+          <div class="transport">
+            <button id="prev" title="Previous sentence (←)" aria-label="Previous sentence"><svg><use href="#skip"/></svg></button>
+            <button id="toggle" aria-label="Play" title="Play (Space)"><svg><use href="#play"/></svg></button>
+            <button id="next" title="Next sentence (→)" aria-label="Next sentence"><svg><use href="#skip"/></svg></button>
+          </div>
+          <div class="extras">
+            <button class="icon" id="reset" title="Restart (R)" aria-label="Restart"><svg><use href="#restart"/></svg></button>
+            <button id="settings" title="Reading settings" aria-label="Reading settings"><svg><use href="#sliders"/></svg><span>Settings</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="transcript">
+      <div class="row">
+        <h2><svg><use href="#book"/></svg>Source text</h2>
+        <label class="check">Auto-scroll <input type="checkbox" checked id="follow"></label>
+        <button id="collapse" class="icon" aria-expanded="true" aria-controls="passage" aria-label="Toggle source text"><svg><use href="#chevron"/></svg></button>
+      </div>
+      <div id="passage" tabindex="0" aria-label="Source text. Select any word to jump there."></div>
+    </section>
+    <p class="formats">Drop a PDF, EPUB, DOCX, TXT or Markdown file here to read it locally.</p>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="editor-title">Paste text</h2>
+    <form>
+      <input id="name" type="text" placeholder="Title (optional)" aria-label="Title" maxlength="120">
+      <textarea id="text" aria-label="Text to read" required placeholder="Paste or type something to read…" autofocus></textarea>
+      <p>Only bookmarks save text to your library on this device.</p>
+      <button class="solid" type="submit">Load text</button>
+    </form>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="prefs-title">
+    <button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="prefs-title">Reading settings</h2>
+    <label>Typeface <select id="font"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label>
+    <label>Word size <input type="range" min="28" max="140" step="2" id="fontSizePx"></label>
+    <label>Focus letter <input type="color" id="orpColor"></label>
+    <label>Ease in when starting <input type="checkbox" id="rampUp"></label>
+    <label>Show landscape <input type="checkbox" id="landscape"></label>
+    <label>Show source text <input type="checkbox" id="contextStrip"></label>
+    <button class="outline" id="defaults">Reset reader settings</button>
+  </dialog>
+  <dialog id="saved" aria-labelledby="saved-title">
+    <button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="saved-title">Library</h2>
+    <p>Bookmark a text to keep your place on this device.</p>
+    <div id="books"></div>
+  </dialog>
+  <dialog id="shortcuts" aria-labelledby="keys-title">
+    <button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button>
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <dl>
+      <dt>Play or pause</dt><dd>Space</dd>
+      <dt>Previous or next sentence</dt><dd>← &nbsp; →</dd>
+      <dt>Change speed</dt><dd>↑ &nbsp; ↓</dd>
+      <dt>Restart</dt><dd>R</dd>
+      <dt>Focus mode</dt><dd>F</dd>
+      <dt>Exit focus or close dialog</dt><dd>Esc</dd>
+      <dt>Paste text</dt><dd>Ctrl / ⌘ + V</dd>
+    </dl>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <script src="lib/storage.js"></script>
+  <script src="lib/orp.js"></script>
+  <script src="lib/tokenizer.js"></script>
+  <script src="lib/timing.js"></script>
+  <script src="lib/player.js"></script>
+  <script src="vendor/import/fflate.js"></script>
+  <script src="reader/import.js"></script>
+  <script src="reader/scene.js"></script>
+  <script src="reader/app.js"></script>
+</body>
+</html>

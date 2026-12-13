@@ -88,8 +88,8 @@ async function launch(tabId, mode) {
     }
   }
   try {
-    await browser.tabs.sendMessage(tabId, { type: 'vr:launch', mode });
-    return { ok: true };
+    const result = await browser.tabs.sendMessage(tabId, { type: 'vr:launch', mode });
+    return result || { ok: false, stage: 'capture' };
   } catch (err) {
     const error = (err && err.message) || String(err);
     console.warn('Velocireader: launch message failed —', error);

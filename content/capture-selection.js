@@ -62,6 +62,12 @@
   }
 
   capture.selection = function selection() {
+    const field = document.activeElement;
+    if (field && (field.tagName === 'TEXTAREA' ||
+        (field.tagName === 'INPUT' && ['text','search','url','tel'].includes(field.type)))) {
+      const text = field.value.slice(field.selectionStart, field.selectionEnd);
+      if (text.trim()) return { kind: 'text', text };
+    }
     const sel = global.getSelection ? global.getSelection() : null;
     if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
 

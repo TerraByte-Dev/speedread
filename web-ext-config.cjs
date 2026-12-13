@@ -4,6 +4,8 @@ module.exports = {
   sourceDir: '.',
   ignoreFiles: [
     'tests',
+    'scripts',
+    'dist',
     'node_modules',
     'package.json',
     'package-lock.json',
