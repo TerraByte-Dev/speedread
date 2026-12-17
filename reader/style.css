@@ -119,6 +119,7 @@ input:checked::after { transform:translateX(14px); }
 .focus main { width:100%; }
 .focus .reader { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; border:0; border-radius:0; }
 .focus .stage { flex:1; min-height:190px; }
+.focus #word { position:absolute; inset:0; height:auto; }
 .focus .deck { width:min(100%,1040px); margin:auto; padding-bottom:max(26px,env(safe-area-inset-bottom)); }
 dialog { background:var(--panel); color:var(--ink); width:min(480px,94%); padding:28px; border:none; border-radius:17px; box-shadow:0 15px 90px #0002; }
 dialog::backdrop { background:#0f171863; }
